@@ -1,5 +1,5 @@
 // Mi agenda: funciona sin señal. Primero intenta la red (para recibir cambios); si no hay, usa lo guardado.
-const CACHE="agenda-v2";
+const CACHE="agenda-v3";
 const FILES=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:"reload"})))));self.skipWaiting()});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith("agenda-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

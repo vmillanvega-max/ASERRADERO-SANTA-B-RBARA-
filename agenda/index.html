@@ -80,6 +80,33 @@ dialog::backdrop{background:rgba(19,32,26,.5)}
 .modo button{flex:1;border:0;background:none;border-radius:11px;padding:10px;font-weight:700;color:var(--muted);cursor:pointer}
 .modo button[aria-pressed=true]{background:var(--pine);color:var(--on-pine)}
 .oculto{display:none!important}
+.modo.cuatro button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;font-size:13px}
+.modo.cuatro button b{font-size:20px;line-height:1}
+.tipo{display:flex;gap:6px;margin-bottom:10px}
+.tipo button{flex:1;border:2px solid var(--line);background:var(--surface-2);border-radius:999px;padding:7px;font-weight:700;font-size:15px;color:var(--muted);cursor:pointer}
+.tipo button[aria-pressed=true]{background:var(--amber-soft);border-color:var(--amber);color:var(--bark)}
+.nota.libre{border-left:5px solid var(--amber)}
+.nota.libre .ic{flex:none;font-size:22px;line-height:30px}
+.res-tot{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:4px 0 6px}
+.res-tot div{background:var(--surface);border-radius:14px;padding:10px 12px;box-shadow:0 1px 0 var(--line)}
+.res-tot b{display:block;font-size:28px;line-height:1.1;color:var(--pine-2)}
+.res-tot .mal b{color:var(--bad)}
+.res-tot .bien b{color:var(--ok)}
+.res-tot span{font-size:13px;color:var(--muted)}
+.res-dia{background:var(--surface);border-radius:14px;padding:10px 12px;margin-bottom:8px;box-shadow:0 1px 0 var(--line)}
+.res-dia h3{margin:0 0 4px;font-size:16px;display:flex;justify-content:space-between;gap:8px}
+.res-dia h3 small{color:var(--muted);font-weight:600}
+.res-dia.hoy h3{color:var(--ok)}
+.res-dia .it{display:flex;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:15px;cursor:pointer}
+.res-dia .it .m{flex:none;width:22px;text-align:center}
+.res-dia .it.hecha span{text-decoration:line-through;color:var(--muted)}
+.res-dia .it .hr{flex:none;font-weight:700;color:var(--pine-2);min-width:64px}
+.res-dia .libre-d{color:var(--muted);font-size:14px;padding:4px 0}
+.res-dia .fst{font-size:14px;color:var(--bark);font-weight:600;padding:2px 0}
+.res-dia .fst.oficial{color:var(--bad)}
+.opcion{display:flex;gap:10px;align-items:center;background:var(--surface);border-radius:14px;padding:12px;margin-top:12px;box-shadow:0 1px 0 var(--line);font-size:15px}
+.opcion input{width:24px;height:24px;accent-color:var(--pine)}
+.compartir{width:100%;margin-top:12px;border:0;border-radius:12px;background:var(--pine);color:var(--on-pine);padding:13px;font-weight:700;cursor:pointer}
 .calnav{display:flex;align-items:center;gap:8px;margin:14px 0 8px}
 .calnav h2{flex:1;margin:0;text-align:center;font-size:21px}
 .calnav button{border:2px solid var(--line);background:var(--surface);border-radius:12px;min-width:46px;height:44px;font-size:20px;font-weight:700;cursor:pointer}
@@ -133,6 +160,10 @@ dialog::backdrop{background:rgba(19,32,26,.5)}
 
 <main>
   <section class="captura" aria-label="Nueva anotación">
+    <div class="tipo" role="group" aria-label="Tipo">
+      <button type="button" id="tPend" aria-pressed="true">✅ Pendiente</button>
+      <button type="button" id="tNota" aria-pressed="false">📝 Nota</button>
+    </div>
     <div class="fila">
       <textarea id="texto" placeholder="Dicta o escribe. Ej.: «mañana a las 3 llamar a don Pedro por la madera»" aria-label="Anotación"></textarea>
       <button class="mic" id="mic" type="button" aria-label="Dictar con la voz">
@@ -142,17 +173,34 @@ dialog::backdrop{background:rgba(19,32,26,.5)}
     </div>
     <div class="aviso" id="aviso"></div>
     <div class="detectado" id="detectado"></div>
-    <div class="cuando">
+    <div class="cuando" id="cuandoCap">
       <label>Día <input type="date" id="fecha"></label>
       <label>Hora <input type="time" id="hora"></label>
     </div>
     <button class="guardar" id="guardar" disabled>Guardar en la agenda</button>
   </section>
 
-  <div class="modo" role="group" aria-label="Ver como">
-    <button type="button" id="verLista" aria-pressed="true">📋 Lista</button>
-    <button type="button" id="verCal" aria-pressed="false">📅 Calendario</button>
+  <div class="modo cuatro" role="group" aria-label="Ver">
+    <button type="button" data-m="lista" aria-pressed="true"><b>📋</b>Pendientes</button>
+    <button type="button" data-m="cal" aria-pressed="false"><b>📅</b>Calendario</button>
+    <button type="button" data-m="notas" aria-pressed="false"><b>📝</b>Notas</button>
+    <button type="button" data-m="semana" aria-pressed="false"><b>📊</b>Semana</button>
   </div>
+  <section id="vNotas" class="oculto" aria-label="Notas">
+    <div class="herr"><input id="buscarNotas" type="search" placeholder="Buscar en notas…" aria-label="Buscar en notas"></div>
+    <div id="listaNotas"></div>
+  </section>
+  <section id="vSemana" class="oculto" aria-label="Resumen de la semana">
+    <div class="calnav">
+      <button type="button" id="semAnt" aria-label="Semana anterior">‹</button>
+      <h2 id="semTit" style="font-size:18px"></h2>
+      <button type="button" id="semSig" aria-label="Semana siguiente">›</button>
+    </div>
+    <div class="calnav" style="margin-top:0"><button type="button" class="anio" id="semHoy">Esta semana</button></div>
+    <div id="semCuerpo"></div>
+    <button type="button" class="compartir" id="semCompartir">📤 Compartir o copiar el resumen</button>
+    <label class="opcion"><input type="checkbox" id="semLunes"> Mostrarme este resumen cada lunes al abrir la agenda</label>
+  </section>
   <section id="cal" class="oculto" aria-label="Calendario">
     <div class="calnav">
       <button type="button" id="calAnt" aria-label="Anterior">‹</button>
@@ -188,7 +236,7 @@ dialog::backdrop{background:rgba(19,32,26,.5)}
   <form class="ed" method="dialog" id="edForm">
     <h3>Editar anotación</h3>
     <textarea id="edTexto"></textarea>
-    <div class="cuando">
+    <div class="cuando" id="edCuando">
       <label>Día <input type="date" id="edFecha"></label>
       <label>Hora <input type="time" id="edHora"></label>
     </div>
@@ -310,12 +358,20 @@ function mostrarDetectado(){
   if(fecha.value){const c=document.createElement("span");c.className="chip";c.textContent="📅 "+nombreDia(fecha.value)+(hora.value?" · "+horaBonita(hora.value):"");det.appendChild(c)}
   else if(texto.value.trim()){const c=document.createElement("span");c.className="chip";c.textContent="📝 Nota sin fecha";det.appendChild(c)}
 }
+let tipoCap="pend";
+function ponerTipo(t){tipoCap=t;$("tPend").setAttribute("aria-pressed",t==="pend");$("tNota").setAttribute("aria-pressed",t==="nota");
+  $("cuandoCap").classList.toggle("oculto",t==="nota");det.classList.toggle("oculto",t==="nota");
+  btnG.textContent=t==="nota"?"Guardar nota":"Guardar en la agenda";
+  texto.placeholder=t==="nota"?"Dicta o escribe tu nota. Ej.: «el pino de don Luis viene más húmedo»":"Dicta o escribe. Ej.: «mañana a las 3 llamar a don Pedro por la madera»"}
+$("tPend").onclick=()=>ponerTipo("pend");$("tNota").onclick=()=>ponerTipo("nota");
 function limpiarCaptura(){texto.value="";fecha.value="";hora.value="";tocadoFecha=tocadoHora=false;btnG.disabled=true;det.innerHTML=""}
 btnG.addEventListener("click",()=>{
   const v=texto.value.trim();if(!v)return;
-  const n={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),texto:v,fecha:fecha.value,hora:hora.value,hecha:false,creada:new Date().toISOString()};
+  const esNota=tipoCap==="nota";
+  const n={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),texto:v,fecha:esNota?"":fecha.value,hora:esNota?"":hora.value,hecha:false,creada:new Date().toISOString()};
+  if(esNota)n.tipo="nota";
   notas.push(n);guardarTodo();limpiarCaptura();ocultarAviso();
-  toast("Guardado en la agenda",()=>{notas=notas.filter(x=>x.id!==n.id);guardarTodo()});
+  toast(esNota?"Nota guardada":"Guardado en la agenda",()=>{notas=notas.filter(x=>x.id!==n.id);guardarTodo()});
 });
 
 /* ===== Voz =====
@@ -365,7 +421,7 @@ $("buscar").addEventListener("input",e=>{filtro=sinAcento(e.target.value.trim())
 const orden=(a,b)=>(a.fecha||"9999").localeCompare(b.fecha||"9999")||(a.hora||"99").localeCompare(b.hora||"99")||a.creada.localeCompare(b.creada);
 function pintar(){
   const L=$("lista");L.innerHTML="";
-  let xs=notas.slice();
+  let xs=notas.filter(n=>n.tipo!=="nota");
   if(filtro)xs=xs.filter(n=>sinAcento(n.texto).includes(filtro));
   const t=hoyISO();
   if(vista==="prox")xs=xs.filter(n=>!n.hecha&&n.fecha);
@@ -432,7 +488,7 @@ function festivos(a){
 const SEM=["L","M","M","J","V","S","D"];
 let calModo="mes",calAnio,calMes,calSel;
 (()=>{const h=new Date();calAnio=h.getFullYear();calMes=h.getMonth();calSel=hoyISO()})();
-function notasPorDia(){const m={};for(const n of notas)if(n.fecha)(m[n.fecha]=m[n.fecha]||[]).push(n);return m}
+function notasPorDia(){const m={};for(const n of notas)if(n.fecha&&n.tipo!=="nota")(m[n.fecha]=m[n.fecha]||[]).push(n);return m}
 function claseDia(k,F){const f=F[k];if(!f)return"";return f.some(x=>x.oficial)?"oficial":"fest"}
 function pintarCal(){
   const C=$("calCuerpo");C.innerHTML="";const t=hoyISO();const porDia=notasPorDia();
@@ -494,12 +550,106 @@ $("calAnt").onclick=()=>{if(calModo==="mes"){calMes--;if(calMes<0){calMes=11;cal
 $("calSig").onclick=()=>{if(calModo==="mes"){calMes++;if(calMes>11){calMes=0;calAnio++}}else calAnio++;pintarCal()};
 $("calHoy").onclick=()=>{const h=new Date();calAnio=h.getFullYear();calMes=h.getMonth();calSel=hoyISO();calModo="mes";pintarCal()};
 $("calModo").onclick=()=>{calModo=calModo==="mes"?"anio":"mes";pintarCal()};
-function verModo(cal){$("verLista").setAttribute("aria-pressed",!cal);$("verCal").setAttribute("aria-pressed",cal);$("vLista").classList.toggle("oculto",cal);$("cal").classList.toggle("oculto",!cal);localStorage.setItem("agenda.modo",cal?"cal":"lista");if(cal)pintarCal()}
-$("verLista").onclick=()=>verModo(false);$("verCal").onclick=()=>verModo(true);
+let modo="lista";
+const VISTAS={lista:"vLista",cal:"cal",notas:"vNotas",semana:"vSemana"};
+function verModo(m){if(!VISTAS[m])m="lista";modo=m;
+  document.querySelectorAll(".modo.cuatro button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));
+  for(const k in VISTAS)$(VISTAS[k]).classList.toggle("oculto",k!==m);
+  localStorage.setItem("agenda.modo",m);
+  if(m==="notas"&&tipoCap!=="nota")ponerTipo("nota");else if(m!=="notas"&&tipoCap==="nota")ponerTipo("pend");
+  pintarModo()}
+function pintarModo(){if(modo==="cal")pintarCal();else if(modo==="notas")pintarNotas();else if(modo==="semana")pintarSemana()}
+document.querySelectorAll(".modo.cuatro button").forEach(b=>b.onclick=()=>verModo(b.dataset.m));
+
+/* ===== Notas ===== */
+let filtroNotas="";
+$("buscarNotas").addEventListener("input",e=>{filtroNotas=sinAcento(e.target.value.trim());pintarNotas()});
+function fechaCorta(isoStr){const d=new Date(isoStr);return d.getDate()+" "+MESES[d.getMonth()].slice(0,3)+(d.getFullYear()!==new Date().getFullYear()?" "+d.getFullYear():"")+" · "+horaBonita(pad(d.getHours())+":"+pad(d.getMinutes()))}
+function crearNotaLibre(n){
+  const el=document.createElement("div");el.className="nota libre";
+  const ic=document.createElement("span");ic.className="ic";ic.textContent="📝";
+  const c=document.createElement("div");c.className="cuerpo";c.onclick=()=>editar(n);
+  const tx=document.createElement("div");tx.className="txt";tx.textContent=n.texto;
+  const mt=document.createElement("div");mt.className="meta";mt.textContent=fechaCorta(n.creada);
+  c.append(tx,mt);el.append(ic,c);return el}
+function pintarNotas(){
+  const L=$("listaNotas");L.innerHTML="";
+  let xs=notas.filter(n=>n.tipo==="nota");if(filtroNotas)xs=xs.filter(n=>sinAcento(n.texto).includes(filtroNotas));
+  xs.sort((a,b)=>b.creada.localeCompare(a.creada));
+  if(!xs.length){L.innerHTML='<div class="vacio"></div>';L.firstChild.textContent=filtroNotas?"No se encontró nada con esa búsqueda.":"Aún no hay notas. Arriba elige «📝 Nota», dicta y guarda.";return}
+  for(const n of xs)L.appendChild(crearNotaLibre(n));
+}
+
+/* ===== Resumen semanal ===== */
+function lunesDe(d){const x=new Date(d);x.setHours(0,0,0,0);return sumarDias(x,-((x.getDay()+6)%7))}
+let semIni=lunesDe(new Date());
+function rangoTxt(ini){const fin=sumarDias(ini,6);return ini.getMonth()===fin.getMonth()?ini.getDate()+" al "+fin.getDate()+" de "+MESES[fin.getMonth()]:ini.getDate()+" de "+MESES[ini.getMonth()]+" al "+fin.getDate()+" de "+MESES[fin.getMonth()]}
+function datosSemana(){
+  const a=iso(semIni),b=iso(sumarDias(semIni,6)),t=hoyISO();
+  const pend=notas.filter(n=>n.tipo!=="nota");
+  const semana=pend.filter(n=>n.fecha>=a&&n.fecha<=b).sort(orden);
+  const atrasadas=pend.filter(n=>!n.hecha&&n.fecha&&n.fecha<a&&a<=t).sort(orden);
+  const sinFecha=pend.filter(n=>!n.hecha&&!n.fecha).sort(orden);
+  const notasSem=notas.filter(n=>n.tipo==="nota"&&n.creada&&iso(new Date(n.creada))>=a&&iso(new Date(n.creada))<=b);
+  return{a,b,t,semana,atrasadas,sinFecha,notasSem};
+}
+function pintarSemana(){
+  const C=$("semCuerpo");C.innerHTML="";const D=datosSemana();
+  $("semTit").textContent="Semana del "+rangoTxt(semIni);
+  const porHacer=D.semana.filter(n=>!n.hecha).length,hechas=D.semana.filter(n=>n.hecha).length;
+  const tot=document.createElement("div");tot.className="res-tot";
+  const caja=(num,txt,cl)=>{const d=document.createElement("div");if(cl)d.className=cl;const b=document.createElement("b");b.textContent=num;const s=document.createElement("span");s.textContent=txt;d.append(b,s);tot.appendChild(d)};
+  caja(porHacer,"pendientes en la semana");caja(hechas,"ya hechas","bien");
+  caja(D.atrasadas.length,"atrasadas de antes",D.atrasadas.length?"mal":"");caja(D.sinFecha.length,"pendientes sin fecha");
+  C.appendChild(tot);
+  const item=(n,conHora)=>{const it=document.createElement("div");it.className="it"+(n.hecha?" hecha":"");
+    const m=document.createElement("span");m.className="m";m.textContent=n.hecha?"✅":"⬜";
+    m.onclick=e=>{e.stopPropagation();n.hecha=!n.hecha;guardarTodo()};
+    it.appendChild(m);
+    if(conHora){const h=document.createElement("span");h.className="hr";h.textContent=n.hora?horaBonita(n.hora):(n.fecha?nombreDia(n.fecha).slice(0,10):"");it.appendChild(h)}
+    const tx=document.createElement("span");tx.textContent=n.texto;it.appendChild(tx);it.onclick=()=>editar(n);return it};
+  for(let i=0;i<7;i++){
+    const d=sumarDias(semIni,i),k=iso(d),F=festivos(d.getFullYear())[k]||[];
+    const del=D.semana.filter(n=>n.fecha===k);
+    const w=document.createElement("div");w.className="res-dia"+(k===D.t?" hoy":"");
+    const h=document.createElement("h3");const nm=document.createElement("span");nm.textContent=DIAS[d.getDay()].charAt(0).toUpperCase()+DIAS[d.getDay()].slice(1)+" "+d.getDate()+(k===D.t?" · hoy":"");
+    const sm=document.createElement("small");sm.textContent=del.length?del.filter(n=>!n.hecha).length+" de "+del.length+" por hacer":"";h.append(nm,sm);w.appendChild(h);
+    for(const f of F){const x=document.createElement("div");x.className="fst"+(f.oficial?" oficial":"");x.textContent=(f.oficial?"🇲🇽 ":"⭐ ")+f.nombre+(f.oficial?" (descanso oficial)":"");w.appendChild(x)}
+    for(const n of del)w.appendChild(item(n,true));
+    if(!del.length){const x=document.createElement("div");x.className="libre-d";x.textContent="Sin actividades";w.appendChild(x)}
+    C.appendChild(w);
+  }
+  const bloque=(titulo,xs,conHora,cl)=>{if(!xs.length)return;const w=document.createElement("div");w.className="res-dia";const h=document.createElement("h3");h.textContent=titulo;if(cl)h.style.color=cl;w.appendChild(h);for(const n of xs)w.appendChild(item(n,conHora));C.appendChild(w)};
+  bloque("⚠️ Atrasadas de semanas anteriores",D.atrasadas,true,"var(--bad)");
+  bloque("📌 Pendientes sin fecha",D.sinFecha,false);
+  if(D.notasSem.length){const w=document.createElement("div");w.className="res-dia";const h=document.createElement("h3");h.textContent="📝 Notas de esta semana";w.appendChild(h);
+    for(const n of D.notasSem){const it=document.createElement("div");it.className="it";const tx=document.createElement("span");tx.textContent=n.texto;it.appendChild(tx);it.onclick=()=>editar(n);w.appendChild(it)}C.appendChild(w)}
+}
+function textoSemana(){
+  const D=datosSemana();let out="📊 Resumen de la semana del "+rangoTxt(semIni)+"\n";
+  const linea=n=>(n.hecha?"✅ ":"⬜ ")+(n.hora?horaBonita(n.hora)+" ":"")+n.texto;
+  for(let i=0;i<7;i++){const d=sumarDias(semIni,i),k=iso(d),F=festivos(d.getFullYear())[k]||[];const del=D.semana.filter(n=>n.fecha===k);
+    if(!del.length&&!F.length)continue;
+    out+="\n"+DIAS[d.getDay()].charAt(0).toUpperCase()+DIAS[d.getDay()].slice(1)+" "+d.getDate()+(F.length?" ("+F.map(f=>f.nombre).join(", ")+")":"")+"\n";
+    for(const n of del)out+=linea(n)+"\n"}
+  if(D.atrasadas.length){out+="\n⚠️ Atrasadas\n";for(const n of D.atrasadas)out+=linea(n)+" ("+nombreDia(n.fecha)+")\n"}
+  if(D.sinFecha.length){out+="\n📌 Sin fecha\n";for(const n of D.sinFecha)out+=linea(n)+"\n"}
+  const p=D.semana.filter(n=>!n.hecha).length;out+="\nPor hacer: "+p+" · Hechas: "+D.semana.filter(n=>n.hecha).length;
+
+  return out;
+}
+$("semAnt").onclick=()=>{semIni=sumarDias(semIni,-7);pintarSemana()};
+$("semSig").onclick=()=>{semIni=sumarDias(semIni,7);pintarSemana()};
+$("semHoy").onclick=()=>{semIni=lunesDe(new Date());pintarSemana()};
+$("semCompartir").onclick=async()=>{const t=textoSemana();
+  if(navigator.share){try{await navigator.share({title:"Resumen de la semana",text:t});return}catch(e){if(e&&e.name==="AbortError")return}}
+  try{await navigator.clipboard.writeText(t);toast("Resumen copiado. Pégalo donde quieras")}catch(e){toast("No se pudo copiar el resumen")}};
+const chkLunes=$("semLunes");chkLunes.checked=localStorage.getItem("agenda.resumenLunes")!=="0";
+chkLunes.onchange=()=>{localStorage.setItem("agenda.resumenLunes",chkLunes.checked?"1":"0");toast(chkLunes.checked?"Te mostraré el resumen cada lunes":"Ya no se abrirá solo el lunes")};
 
 /* ===== Editar / borrar ===== */
 const dlg=$("dlg");let editando=null;
-function editar(n){editando=n;$("edTexto").value=n.texto;$("edFecha").value=n.fecha;$("edHora").value=n.hora;dlg.showModal()}
+function editar(n){$("edCuando").classList.toggle("oculto",n.tipo==="nota");editando=n;$("edTexto").value=n.texto;$("edFecha").value=n.fecha;$("edHora").value=n.hora;dlg.showModal()}
 $("edForm").addEventListener("submit",()=>{if(!editando)return;const v=$("edTexto").value.trim();if(!v)return;editando.texto=v;editando.fecha=$("edFecha").value;editando.hora=$("edHora").value;if(editando.hora&&!editando.fecha)editando.fecha=hoyISO();guardarTodo()});
 $("edCancelar").onclick=()=>dlg.close();
 $("edBorrar").onclick=()=>{const n=editando,i=notas.indexOf(n);notas.splice(i,1);guardarTodo();dlg.close();toast("Anotación borrada",()=>{notas.splice(i,0,n);guardarTodo()})};
@@ -518,7 +668,7 @@ $("exportar").onclick=()=>{
 $("importar").onchange=e=>{
   const f=e.target.files[0];if(!f)return;const r=new FileReader();
   r.onload=()=>{try{const d=JSON.parse(r.result);const xs=Array.isArray(d)?d:d.notas;if(!Array.isArray(xs))throw 0;
-    const ids=new Set(notas.map(n=>n.id));let k=0;for(const n of xs){if(n&&n.texto&&!ids.has(n.id)){notas.push({id:n.id||Date.now().toString(36)+k,texto:String(n.texto),fecha:n.fecha||"",hora:n.hora||"",hecha:!!n.hecha,creada:n.creada||new Date().toISOString()});k++}}
+    const ids=new Set(notas.map(n=>n.id));let k=0;for(const n of xs){if(n&&n.texto&&!ids.has(n.id)){notas.push({id:n.id||Date.now().toString(36)+k,texto:String(n.texto),fecha:n.fecha||"",hora:n.hora||"",hecha:!!n.hecha,creada:n.creada||new Date().toISOString(),...(n.tipo==="nota"?{tipo:"nota"}:{})});k++}}
     guardarTodo();toast("Se agregaron "+k+" anotaciones del respaldo")}catch(_){toast("Ese archivo no es un respaldo de la agenda")}e.target.value=""};
   r.readAsText(f);
 };
@@ -526,8 +676,10 @@ $("importar").onchange=e=>{
 /* ===== Estado y modo sin internet ===== */
 function estado(){$("estado").textContent=(navigator.onLine?"Con señal":"Sin señal: todo sigue funcionando")+" · "+notas.length+" anotaciones guardadas en este teléfono"}
 addEventListener("online",estado);addEventListener("offline",estado);
-const _p=pintar;pintar=function(){_p();estado();if(!$("cal").classList.contains("oculto"))pintarCal()};
-if(localStorage.getItem("agenda.modo")==="cal")verModo(true);
+const _p=pintar;pintar=function(){_p();estado();pintarModo()};
+(()=>{let m=localStorage.getItem("agenda.modo")||"lista";
+  if(new Date().getDay()===1&&chkLunes.checked&&localStorage.getItem("agenda.resumenVisto")!==hoyISO()){m="semana";localStorage.setItem("agenda.resumenVisto",hoyISO())}
+  verModo(m)})();
 pintar();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:"./"}).catch(()=>{});
 // Para pruebas
