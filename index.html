@@ -154,6 +154,9 @@ main .gut{padding-block:18px calc(96px + env(safe-area-inset-bottom,0px));displa
 .verdict.ok{background:var(--ok-soft);color:var(--ok)}
 .verdict.bad{background:var(--bad-soft);color:var(--bad)}
 .verdict svg{flex:0 0 22px}
+.verdict.warn{background:var(--amber-soft);color:var(--ink);border-left:4px solid var(--amber);font-weight:500;align-items:flex-start}
+.verdict.warn b{font-weight:700}
+.verdict.warn svg{color:var(--amber);margin-top:1px}
 .btns{display:flex;flex-wrap:wrap;gap:10px}
 .btn{flex:1 1 140px;border:0;border-radius:12px;padding:13px 16px;font-weight:700;font-size:.95rem;letter-spacing:.02em;cursor:pointer;background:var(--pine);color:var(--on-pine)}
 .btn.amber{background:var(--amber);color:var(--amber-ink)}
@@ -287,6 +290,7 @@ main .gut{padding-block:18px calc(96px + env(safe-area-inset-bottom,0px));displa
       <div><span class="eyebrow">Se cubica con</span><span class="big" id="cCub">—</span></div>
     </div>
     <div class="vol sep" id="cVolBox"><div style="display:grid;gap:4px"><span class="eyebrow">Volumen</span><span class="big xl" id="cVol">—</span></div><p class="hint" id="cNota" style="max-width:24ch;text-align:right"></p></div>
+    <div class="verdict warn" id="cAviso" role="status" hidden></div>
     <div class="pad sep btns">
       <button type="button" class="btn amber" id="cAdd">Agregar a la lista</button>
       <button type="button" class="btn ghost" id="cUsar">Ver qué sale</button>
@@ -323,7 +327,8 @@ main .gut{padding-block:18px calc(96px + env(safe-area-inset-bottom,0px));displa
   <div class="card pad" style="display:grid;gap:16px">
     <div class="field"><span class="eyebrow">Ancho de la pieza</span>
       <div class="chips" id="pAncho"></div>
-      <input class="inp" id="pOtro" type="number" inputmode="decimal" step="0.25" min="0" placeholder="Otro ancho (pulgadas)" aria-label="Otro ancho en pulgadas" style="font-size:1.2rem">
+      <input class="inp" id="pOtro" type="number" inputmode="decimal" step="0.25" min="0" placeholder="Otro ancho (pulgadas)" aria-label="Otro ancho en pulgadas" aria-describedby="pOtroAviso" style="font-size:1.2rem">
+      <div class="verdict warn" id="pOtroAviso" role="alert" style="border-radius:10px" hidden></div>
     </div>
     <div class="field"><span class="eyebrow">Tipo de pieza</span>
       <div class="seg" id="pTipo"><button type="button" data-v="Tabla" aria-pressed="true">Tabla</button><button type="button" data-v="Tablón" aria-pressed="false">Tablón</button></div>
@@ -424,6 +429,12 @@ function barrote(L,M){const D=dpIn(),r=S.rules.refBarrote;
   const an=two?M:L,ao=two?L:M,cols=x.bi,rows=x.best/x.bi;
   return{n:x.best,cols,rows,W:cols*(an+r),H:rows*(ao+r),slice:ao+r,piece:an+r,fa:ao+r-S.rules.sierra,fb:an+r-S.rules.sierra}}
 function volumen(d){if(!(d>0))return null;if(Number.isInteger(d)&&d>=15&&d<=126)return{v:TABLA[d-15],t:true};return{v:Math.round(Math.PI/4*(d/100)**2*LARGO*1000)/1000,t:false}}
+const ICO_WARN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.3"/></svg>';
+function avisoTabla(d){if(!(d>0))return"";const m=TABLA.length+14;
+  if(!Number.isInteger(d))return`<b>Medida con decimales (${d} cm).</b> Tu tabla solo trae centímetros enteros, así que el volumen se calculó con la fórmula π/4 · d² · 2.56 y puede no coincidir con la tabla.`;
+  if(d<15)return`<b>Medida menor que tu tabla (${d} cm).</b> La tabla empieza en 15 cm, así que el volumen se calculó con la fórmula π/4 · d² · 2.56. Revisa que la medida esté bien.`;
+  if(d>m)return`<b>Medida mayor que tu tabla (${d} cm).</b> La tabla llega a ${m} cm, así que el volumen se calculó con la fórmula π/4 · d² · 2.56. Revisa que la medida esté bien.`;
+  return""}
 function cubicar(p,arr){const half=Math.abs(p%1-0.5)<1e-9;if(!half)return{cub:p,arr};return arr===0.5?{cub:p+0.5,arr:0}:{cub:p-0.5,arr:0.5}}
 function corrida(){let arr=+S.arrIni||0,tot=0,sum=0;const rows=S.trozos.map(([a,b],i)=>{const p=(a+b)/2,c=cubicar(p,arr);arr=c.arr;const v=volumen(c.cub);tot+=v?v.v:0;sum+=c.cub;return{i:i+1,a,b,p,cub:c.cub,v}});return{rows,arr,tot:Math.round(tot*1000)/1000,avg:rows.length?sum/rows.length:0}}
 const f3=v=>v.toFixed(3);
@@ -487,9 +498,9 @@ function renderCubicar(){
   if(ok){const p=(a+b)/2,c=cubicar(p,run.arr),v=volumen(c.cub);
     $("cProm").innerHTML=`${p}<small>cm</small>`;$("cCub").innerHTML=`${c.cub}<small>cm</small>`;
     $("cVol").innerHTML=`${f3(v.v)}<small>m³</small>`;$("cVolBox").classList.toggle("out",!v.t);
-    const n=[];if(c.cub!==p)n.push(c.cub<p?"Termina en .5: baja medio cm; el siguiente .5 sube.":"Termina en .5: sube medio cm por el arrastre pendiente.");if(!v.t)n.push("Fuera de tu tabla: calculado con la fórmula.");
-    $("cNota").textContent=n.join(" ");
-  }else{$("cProm").textContent="—";$("cCub").textContent="—";$("cVol").textContent="—";$("cVolBox").classList.remove("out");$("cNota").textContent="Escribe las dos puntas."}
+    const n=[];if(c.cub!==p)n.push(c.cub<p?"Termina en .5: baja medio cm; el siguiente .5 sube.":"Termina en .5: sube medio cm por el arrastre pendiente.");
+    $("cNota").textContent=n.join(" ");const av=v.t?"":avisoTabla(c.cub);$("cAviso").hidden=!av;$("cAviso").innerHTML=av?ICO_WARN+`<span>${av}</span>`:"";
+  }else{$("cProm").textContent="—";$("cCub").textContent="—";$("cVol").textContent="—";$("cVolBox").classList.remove("out");$("cNota").textContent="Escribe las dos puntas.";$("cAviso").hidden=true}
   $("cAdd").disabled=!ok;$("cUsar").disabled=!ok;
   $("cN").textContent=run.rows.length;$("cTot").innerHTML=`${f3(run.tot)}<small>m³</small>`;$("cAvg").innerHTML=run.rows.length?`${f1(run.avg)}<small>cm</small>`:"—";
   $("cArr").textContent=run.arr?"½ cm":"0";$("cArrIni").value=String(+S.arrIni||0);
@@ -498,15 +509,16 @@ function renderCubicar(){
 }
 function renderPedido(){
   const R=S.rules,a=+S.pAncho||0,n=Math.max(0,Math.floor(+S.pN||0));
-  $("pAncho").innerHTML=ANCHOS.slice().reverse().map(v=>`<button type="button" data-v="${v}" aria-pressed="${a===v&&!$("pOtro").value}">${v}"</button>`).join("");
+  $("pAncho").innerHTML=ANCHOS.slice().reverse().map(v=>`<button type="button" data-v="${v}" aria-pressed="${a===v&&!$("pOtro").value&&!S.pOtroErr}">${v}"</button>`).join("");
   [...$("pTipo").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S.pTipo));
-  const W=a+R.refAncho,H=n*(esp(S.pTipo)+R.sierra),ok=a>0&&n>0,dm=ok?diamMin(W,H):0,D=+S.diam||0;
+  const err=S.pOtroErr||"",W=a+R.refAncho,H=n*(esp(S.pTipo)+R.sierra),ok=!err&&a>0&&n>0,dm=ok?diamMin(W,H):0,D=+S.diam||0;
   $("pW").textContent=ok?frac(W):"—";$("pH").textContent=ok?frac(H):"—";$("pD").innerHTML=ok?`${dm.toFixed(1)}<small>cm</small>`:"—";
   const v=$("pV"),ico=good=>good?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  $("pOtroAviso").hidden=!err;$("pOtroAviso").innerHTML=err?ICO_WARN+`<span>${err}</span>`:"";$("pOtro").setAttribute("aria-invalid",!!err);
   if(!ok||!D){v.hidden=true}else{v.hidden=false;const d=Math.round((D-dm)*10)/10;
     if(D>=dm){v.className="verdict ok";v.innerHTML=ico(1)+`<span>Sí alcanza el trozo de ${D} cm · sobran ${d.toFixed(1)} cm</span>`}
     else{v.className="verdict bad";v.innerHTML=ico(0)+`<span>No alcanza el trozo de ${D} cm · faltan ${(-d).toFixed(1)} cm</span>`}}
-  stage($("pStage"),{W:ok?W:0,H:ok?H:0,cols:1,rows:n,cap:ok?`<b>${n} ${S.pTipo==="Tabla"?"tablas":"tablones"} de ${a}"</b> en el trozo de ${D} cm`:"Elige ancho y piezas"});
+  stage($("pStage"),{W:ok?W:0,H:ok?H:0,cols:1,rows:n,cap:err?"Corrige el ancho":ok?`<b>${n} ${S.pTipo==="Tabla"?"tablas":"tablones"} de ${a}"</b> en el trozo de ${D} cm`:"Elige ancho y piezas"});
 }
 function prods(){return BASE_PROD.concat(S.extra.map(([L,M])=>[`Barrote ${L} × ${M}`,L,M,true]))}
 function renderBarrotes(){
@@ -564,12 +576,16 @@ $("cNo").onclick=()=>{$("cConfirm").hidden=true};
 $("cYes").onclick=()=>{S.trozos=[];save("trozos",S.trozos);$("cConfirm").hidden=true;renderCubicar();toast("Lista vacía")};
 $("cArrIni").addEventListener("change",e=>{S.arrIni=+e.target.value;save("arrIni",S.arrIni);renderCubicar()});
 $("cCopy").onclick=()=>{const r=corrida();const d=new Date();const fecha=d.toLocaleDateString("es-MX",{day:"2-digit",month:"2-digit",year:"numeric"});
-  const txt=`Aserradero Santa Bárbara · Cubicación ${fecha}\n`+r.rows.map(x=>`${x.i}. ${x.a} y ${x.b} → ${x.cub} cm = ${x.v?f3(x.v.v):"—"} m³`).join("\n")+`\nTotal: ${r.rows.length} trozos · ${f3(r.tot)} m³`;
+  const txt=`Aserradero Santa Bárbara · Cubicación ${fecha}\n`+r.rows.map(x=>`${x.i}. ${x.a} y ${x.b} → ${x.cub} cm = ${x.v?f3(x.v.v)+(x.v.t?"":"*"):"—"} m³`).join("\n")+`\nTotal: ${r.rows.length} trozos · ${f3(r.tot)} m³`+(r.rows.some(x=>x.v&&!x.v.t)?`\n* Fuera de la tabla: calculado con la fórmula.`:"");
   const fallback=()=>{const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}ta.remove();toast(ok?"Resumen copiado":"No se pudo copiar")};
   try{navigator.clipboard.writeText(txt).then(()=>toast("Resumen copiado: pégalo en WhatsApp"),fallback)}catch(e){fallback()}};
 
-$("pAncho").addEventListener("click",e=>{const b=e.target.closest("button");if(b){$("pOtro").value="";S.pAncho=+b.dataset.v;renderPedido()}});
-$("pOtro").addEventListener("input",e=>{const v=+e.target.value;S.pAncho=v>0?v:12;renderPedido()});
+$("pAncho").addEventListener("click",e=>{const b=e.target.closest("button");if(b){$("pOtro").value="";S.pOtroErr="";S.pAncho=S.pChip=+b.dataset.v;renderPedido()}});
+$("pOtro").addEventListener("input",e=>{const el=e.target,raw=el.value.trim(),v=+raw;
+  if(raw===""&&!el.validity.badInput){S.pOtroErr="";S.pAncho=S.pChip||12}
+  else if(el.validity.badInput||!isFinite(v)||v<=0){S.pOtroErr=`<b>Ese ancho no sirve${raw?` (${raw})`:""}.</b> Escribe un ancho mayor que 0 en pulgadas, por ejemplo 7 o 7.5, o toca uno de los anchos de arriba.`}
+  else{S.pOtroErr="";S.pAncho=v}
+  renderPedido()});
 $("pTipo").addEventListener("click",e=>{const b=e.target.closest("button");if(b){S.pTipo=b.dataset.v;renderPedido()}});
 $("pN").addEventListener("input",e=>{S.pN=+e.target.value||0;renderPedido()});
 $("pMenos").onclick=()=>{S.pN=Math.max(1,(+S.pN||1)-1);$("pN").value=S.pN;renderPedido();buzz()};
