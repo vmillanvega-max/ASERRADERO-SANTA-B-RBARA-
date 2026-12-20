@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mi agenda</title>
+<meta name="theme-color" content="#183428">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#edf0ec;--surface:#fff;--surface-2:#f4f6f3;--ink:#13201a;--muted:#5a6a61;--line:#d8ded7;
+  --pine:#183428;--pine-2:#21463a;--on-pine:#eef4f0;--on-pine-dim:#a9bfb3;
+  --amber:#d88d1d;--amber-soft:#fbeed7;--wood-soft:#f0e0cb;--bark:#6b4526;--ok:#1d7a47;--bad:#b3361f;
+  --r:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+header{background:var(--pine);color:var(--on-pine);padding:calc(14px + env(safe-area-inset-top)) 18px 16px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:24px;letter-spacing:.2px}
+header .hoy{color:var(--on-pine-dim);font-size:15px;margin-top:2px}
+main{max-width:640px;margin:0 auto;padding:14px 14px 120px}
+
+/* Captura */
+.captura{background:var(--surface);border-radius:var(--r);padding:14px;box-shadow:0 1px 0 var(--line),0 6px 18px rgba(19,32,26,.06)}
+.fila{display:flex;gap:10px;align-items:stretch}
+#texto{flex:1;min-height:92px;resize:vertical;border:2px solid var(--line);border-radius:12px;padding:12px;background:var(--surface-2);outline:none}
+#texto:focus{border-color:var(--pine-2);background:#fff}
+.mic{width:84px;border:0;border-radius:14px;background:var(--amber);color:#2b1900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:700;font-size:14px;cursor:pointer}
+.mic svg{width:34px;height:34px}
+.mic.oyendo{background:var(--bad);color:#fff;animation:late 1.1s infinite}
+@keyframes late{0%,100%{box-shadow:0 0 0 0 rgba(179,54,31,.5)}50%{box-shadow:0 0 0 10px rgba(179,54,31,0)}}
+.aviso{margin-top:10px;background:var(--amber-soft);border-radius:12px;padding:10px 12px;font-size:15px;display:none}
+.aviso.ver{display:block}
+.aviso b{color:var(--bark)}
+.detectado{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--wood-soft);color:var(--bark);border-radius:999px;padding:6px 12px;font-size:15px;font-weight:600}
+.cuando{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.cuando label{flex:1;min-width:130px;font-size:13px;color:var(--muted)}
+.cuando input{display:block;width:100%;margin-top:3px;border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface-2)}
+.guardar{margin-top:12px;width:100%;border:0;border-radius:12px;background:var(--pine);color:var(--on-pine);padding:14px;font-weight:700;font-size:18px;cursor:pointer}
+.guardar:disabled{opacity:.45}
+
+/* Lista */
+.herr{display:flex;gap:8px;margin:18px 0 6px}
+.herr input{flex:1;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface)}
+.pestanas{display:flex;gap:6px;margin:10px 0}
+.pestanas button{flex:1;border:2px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 6px;font-size:15px;font-weight:600;color:var(--muted);cursor:pointer}
+.pestanas button[aria-selected=true]{background:var(--pine-2);border-color:var(--pine-2);color:var(--on-pine)}
+h2.dia{font-size:15px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:18px 4px 8px}
+h2.dia.hoy{color:var(--ok)}
+h2.dia.atras{color:var(--bad)}
+.nota{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border-radius:14px;padding:12px;margin-bottom:8px;box-shadow:0 1px 0 var(--line)}
+.nota .chk{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--pine-2);background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.nota.hecha .chk{background:var(--ok);border-color:var(--ok);color:#fff}
+.nota .cuerpo{flex:1;min-width:0;cursor:pointer}
+.nota .txt{white-space:pre-wrap;word-wrap:break-word}
+.nota.hecha .txt{text-decoration:line-through;color:var(--muted)}
+.nota .hora{font-weight:700;color:var(--pine-2);font-size:15px}
+.nota .meta{font-size:13px;color:var(--muted);margin-top:2px}
+.vacio{text-align:center;color:var(--muted);padding:30px 10px}
+.pie{margin-top:26px;display:flex;gap:8px;flex-wrap:wrap}
+.pie button,.pie label{flex:1;min-width:140px;text-align:center;border:2px solid var(--line);background:var(--surface);border-radius:12px;padding:10px;font-size:15px;cursor:pointer}
+.estado{font-size:13px;color:var(--muted);text-align:center;margin-top:12px}
+
+/* Editor */
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(19,32,26,.5)}
+.ed{padding:16px}
+.ed h3{margin:0 0 10px}
+.ed textarea{width:100%;min-height:110px;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--surface-2)}
+.ed .botones{display:flex;gap:8px;margin-top:14px}
+.ed .botones button{flex:1;border:0;border-radius:12px;padding:12px;font-weight:700;cursor:pointer}
+.b-ok{background:var(--pine);color:var(--on-pine)}
+.b-no{background:var(--surface-2)}
+.b-borrar{background:#f7dcd5;color:var(--bad)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(150%);background:var(--ink);color:#fff;border-radius:12px;padding:12px 14px;display:flex;gap:14px;align-items:center;transition:transform .25s;z-index:20;max-width:92vw}
+.toast.ver{transform:translateX(-50%) translateY(0)}
+.toast span{white-space:nowrap}
+.toast button{background:none;border:0;white-space:nowrap;color:var(--amber);font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mi agenda</h1>
+  <div class="hoy" id="hoyTxt"></div>
+</header>
+
+<main>
+  <section class="captura" aria-label="Nueva anotación">
+    <div class="fila">
+      <textarea id="texto" placeholder="Dicta o escribe. Ej.: «mañana a las 3 llamar a don Pedro por la madera»" aria-label="Anotación"></textarea>
+      <button class="mic" id="mic" type="button" aria-label="Dictar con la voz">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+        <span id="micTxt">Dictar</span>
+      </button>
+    </div>
+    <div class="aviso" id="aviso"></div>
+    <div class="detectado" id="detectado"></div>
+    <div class="cuando">
+      <label>Día <input type="date" id="fecha"></label>
+      <label>Hora <input type="time" id="hora"></label>
+    </div>
+    <button class="guardar" id="guardar" disabled>Guardar en la agenda</button>
+  </section>
+
+  <div class="herr"><input id="buscar" type="search" placeholder="Buscar en la agenda…" aria-label="Buscar"></div>
+  <div class="pestanas" role="tablist">
+    <button role="tab" data-v="prox" aria-selected="true">Próximas</button>
+    <button role="tab" data-v="sin" aria-selected="false">Sin fecha</button>
+    <button role="tab" data-v="hechas" aria-selected="false">Hechas</button>
+    <button role="tab" data-v="todas" aria-selected="false">Todas</button>
+  </div>
+  <div id="lista"></div>
+
+  <div class="pie">
+    <button id="exportar" type="button">Guardar respaldo</button>
+    <label>Cargar respaldo<input type="file" id="importar" accept=".json,application/json" hidden></label>
+  </div>
+  <div class="estado" id="estado"></div>
+</main>
+
+<dialog id="dlg">
+  <form class="ed" method="dialog" id="edForm">
+    <h3>Editar anotación</h3>
+    <textarea id="edTexto"></textarea>
+    <div class="cuando">
+      <label>Día <input type="date" id="edFecha"></label>
+      <label>Hora <input type="time" id="edHora"></label>
+    </div>
+    <div class="botones">
+      <button type="button" class="b-borrar" id="edBorrar">Borrar</button>
+      <button type="button" class="b-no" id="edCancelar">Cancelar</button>
+      <button type="submit" class="b-ok" value="ok">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status"><span id="toastTxt"></span><button id="toastBtn" type="button">Deshacer</button></div>
+
+<script>
+"use strict";
+/* ===== Datos: se guardan solo en este teléfono ===== */
+const CLAVE="agenda.notas.v1";
+let notas=cargar();
+function cargar(){try{return JSON.parse(localStorage.getItem(CLAVE))||[]}catch(e){return[]}}
+function guardarTodo(){localStorage.setItem(CLAVE,JSON.stringify(notas));pintar()}
+if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(()=>{})}
+
+/* ===== Fechas ===== */
+const DIAS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const hoyISO=()=>iso(new Date());
+function desdeISO(s){const[a,m,d]=s.split("-").map(Number);return new Date(a,m-1,d)}
+function sumarDias(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}
+function horaBonita(h){if(!h)return"";let[H,M]=h.split(":").map(Number);const s=H<12?"a. m.":"p. m.";let h12=H%12||12;return h12+":"+pad(M)+" "+s}
+function nombreDia(s){
+  const t=hoyISO();
+  if(s===t)return"Hoy";
+  if(s===iso(sumarDias(new Date(),1)))return"Mañana";
+  if(s===iso(sumarDias(new Date(),-1)))return"Ayer";
+  const d=desdeISO(s);
+  let x=DIAS[d.getDay()]+" "+d.getDate()+" de "+MESES[d.getMonth()];
+  if(d.getFullYear()!==new Date().getFullYear())x+=" de "+d.getFullYear();
+  return x.charAt(0).toUpperCase()+x.slice(1);
+}
+document.getElementById("hoyTxt").textContent=(()=>{const d=new Date();const x=DIAS[d.getDay()]+" "+d.getDate()+" de "+MESES[d.getMonth()];return x.charAt(0).toUpperCase()+x.slice(1)})();
+
+/* ===== Entender día y hora en lo que se dicta ===== */
+const NUM={un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiuno:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,veintiseis:26,veintisiete:27,veintiocho:28,veintinueve:29,treinta:30,treintayuno:31};
+const sinAcento=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+function aNum(w){if(w==null)return null;w=sinAcento(w).replace(/\s+/g,"");if(/^\d+$/.test(w))return+w;return NUM[w]??null}
+const PAL_NUM="(\\d{1,2}|un[oa]?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieciseis|diecisiete|dieciocho|diecinueve|veinte|veinti\\w+|treinta(?: y uno)?)";
+const DIAS_N=["domingo","lunes","martes","miercoles","jueves","viernes","sabado"];
+const MESES_N=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","setiembre","octubre","noviembre","diciembre"];
+
+function entender(texto){
+  const t=sinAcento(texto);
+  const hoy=new Date();hoy.setHours(0,0,0,0);
+  let fecha=null,hora=null,m;
+
+  const sinParte=t.replace(/\b(de|por|en|esta) la manana\b|\besta manana\b/g," ");
+  if(/\bpasado manana\b/.test(t))fecha=sumarDias(hoy,2);
+  else if(/\bmanana\b/.test(sinParte))fecha=sumarDias(hoy,1);
+  else if(/\bhoy\b|\besta (tarde|noche|manana)\b/.test(t))fecha=new Date(hoy);
+
+  if(!fecha&&(m=t.match(new RegExp("\\ben "+PAL_NUM+" (dia|dias|semana|semanas)\\b")))){
+    const n=aNum(m[1]);if(n)fecha=sumarDias(hoy,n*(m[2].startsWith("semana")?7:1));
+  }
+  if(!fecha&&(m=t.match(new RegExp("\\b"+PAL_NUM+" de ("+MESES_N.join("|")+")(?: (?:de |del )?(\\d{4}))?")))){
+    const d=aNum(m[1]);let mes=MESES_N.indexOf(m[2]);if(mes>8)mes--; // setiembre
+    if(d&&d<=31){let a=m[3]?+m[3]:hoy.getFullYear();let f=new Date(a,mes,d);if(!m[3]&&f<hoy)f=new Date(a+1,mes,d);fecha=f}
+  }
+  if(!fecha&&(m=t.match(/\b(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?\b/))){
+    const d=+m[1],mes=+m[2]-1;if(d>=1&&d<=31&&mes>=0&&mes<12){let a=m[3]?(+m[3]<100?2000+ +m[3]:+m[3]):hoy.getFullYear();let f=new Date(a,mes,d);if(!m[3]&&f<hoy)f=new Date(a+1,mes,d);fecha=f}
+  }
+  if(!fecha&&(m=t.match(new RegExp("\\b(?:el |este |proximo |el proximo )?("+DIAS_N.join("|")+")( que viene| proximo)?\\b")))){
+    const obj=DIAS_N.indexOf(m[1]);let dif=(obj-hoy.getDay()+7)%7;
+    if(dif===0)dif=7; // "el lunes" dicho un lunes = el que viene
+    fecha=sumarDias(hoy,dif);
+  }
+  if(!fecha&&(m=t.match(new RegExp("\\b(?:el )?dia "+PAL_NUM+"\\b")))){
+    const d=aNum(m[1]);if(d&&d<=31){let f=new Date(hoy.getFullYear(),hoy.getMonth(),d);if(f<hoy)f=new Date(hoy.getFullYear(),hoy.getMonth()+1,d);fecha=f}
+  }
+
+  // Hora
+  if(m=t.match(/\b(\d{1,2})[:.](\d{2})\s*(a\.? ?m\.?|p\.? ?m\.?|hrs?|horas)?/)){
+    let H=+m[1],M=+m[2];if(m[3]&&/p/.test(m[3])&&H<12)H+=12;if(m[3]&&/^a/.test(m[3])&&H===12)H=0;
+    if(H<24&&M<60)hora=[H,M];
+  }
+  if(!hora&&(m=t.match(new RegExp("\\b(?:a las|a la) "+PAL_NUM+"(?: (y media|y cuarto|menos cuarto|y (\\d{1,2}|"+"diez|quince|veinte|treinta|cuarenta|cuarenta y cinco|cincuenta)))?(?: (?:de la |en la |por la )?(manana|tarde|noche|madrugada)| (a\\.? ?m\\.?|p\\.? ?m\\.?))?")))){
+    let H=aNum(m[1]),M=0;
+    if(H!=null&&H<24){
+      if(m[2]==="y media")M=30;else if(m[2]==="y cuarto")M=15;else if(m[2]==="menos cuarto"){M=45;H=H-1<0?23:H-1}
+      else if(m[3]){const mm={diez:10,quince:15,veinte:20,treinta:30,cuarenta:40,"cuarenta y cinco":45,cincuenta:50};M=/^\d+$/.test(m[3])?+m[3]:mm[m[3]]||0}
+      const parte=m[4]||"",ap=m[5]||"";
+      if((/tarde|noche/.test(parte)||/p/.test(ap))&&H<12)H+=12;
+      else if((/manana|madrugada/.test(parte)||/^a/.test(ap))&&H===12)H=0;
+      else if(!parte&&!ap&&H>=1&&H<=6)H+=12; // "a las 3" casi siempre es de la tarde
+      if(M<60)hora=[H,M];
+    }
+  }
+  if(!hora&&/\bmediodia\b/.test(t))hora=[12,0];
+  if(hora&&!fecha)fecha=new Date(hoy);
+  return{fecha:fecha?iso(fecha):"",hora:hora?pad(hora[0])+":"+pad(hora[1]):""};
+}
+
+/* ===== Captura ===== */
+const $=id=>document.getElementById(id);
+const texto=$("texto"),fecha=$("fecha"),hora=$("hora"),btnG=$("guardar"),aviso=$("aviso"),det=$("detectado");
+let tocadoFecha=false,tocadoHora=false;
+fecha.addEventListener("input",()=>{tocadoFecha=true;mostrarDetectado()});
+hora.addEventListener("input",()=>{tocadoHora=true;if(hora.value&&!fecha.value)fecha.value=hoyISO();mostrarDetectado()});
+texto.addEventListener("input",alEscribir);
+function alEscribir(){
+  const v=texto.value.trim();btnG.disabled=!v;
+  const r=entender(v);
+  if(!tocadoFecha)fecha.value=r.fecha;
+  if(!tocadoHora)hora.value=r.hora;
+  mostrarDetectado();
+}
+function mostrarDetectado(){
+  det.innerHTML="";
+  if(fecha.value){const c=document.createElement("span");c.className="chip";c.textContent="📅 "+nombreDia(fecha.value)+(hora.value?" · "+horaBonita(hora.value):"");det.appendChild(c)}
+  else if(texto.value.trim()){const c=document.createElement("span");c.className="chip";c.textContent="📝 Nota sin fecha";det.appendChild(c)}
+}
+function limpiarCaptura(){texto.value="";fecha.value="";hora.value="";tocadoFecha=tocadoHora=false;btnG.disabled=true;det.innerHTML=""}
+btnG.addEventListener("click",()=>{
+  const v=texto.value.trim();if(!v)return;
+  const n={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),texto:v,fecha:fecha.value,hora:hora.value,hecha:false,creada:new Date().toISOString()};
+  notas.push(n);guardarTodo();limpiarCaptura();ocultarAviso();
+  toast("Guardado en la agenda",()=>{notas=notas.filter(x=>x.id!==n.id);guardarTodo()});
+});
+
+/* ===== Voz =====
+   1) Si el navegador puede reconocer la voz, se usa directamente.
+   2) Si no (Brave no lo permite), se abre el teclado y se usa el micrófono del teclado,
+      que en Android funciona sin internet con el idioma español descargado. */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let vozNativa=!!SR&&localStorage.getItem("agenda.vozFalla")!=="1";
+let rec=null,oyendo=false,base="";
+function mostrarAviso(html){aviso.innerHTML=html;aviso.classList.add("ver")}
+function ocultarAviso(){aviso.classList.remove("ver")}
+const AVISO_TECLADO="🎤 Toca el <b>micrófono del teclado</b> (arriba o al lado de la barra espaciadora) y habla. Al terminar, toca <b>Guardar en la agenda</b>.<br><small>Para usarlo sin señal: en el teclado, Ajustes › Dictado por voz › <b>Reconocimiento sin conexión</b> y descarga <b>Español</b>. Se hace una sola vez, con internet.</small>";
+function usarTeclado(){
+  texto.focus();
+  mostrarAviso(AVISO_TECLADO);
+}
+$("mic").addEventListener("click",()=>{
+  if(oyendo){rec&&rec.stop();return}
+  if(!vozNativa){usarTeclado();return}
+  try{
+    rec=new SR();rec.lang="es-MX";rec.interimResults=true;rec.continuous=true;
+    try{if("processLocally" in rec)rec.processLocally=true}catch(e){}
+    base=texto.value?texto.value.replace(/\s*$/," "):"";
+    let recibio=false;
+    rec.onresult=e=>{recibio=true;let fin="",prov="";for(let i=0;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript;else prov+=r[0].transcript}texto.value=base+fin+prov;alEscribir()};
+    rec.onerror=e=>{
+      if(["network","not-allowed","service-not-allowed","language-not-supported"].includes(e.error)&&!recibio){
+        if(e.error!=="not-allowed"){vozNativa=false;localStorage.setItem("agenda.vozFalla","1")}
+        parar();
+        mostrarAviso((e.error==="not-allowed"?"El navegador no dio permiso al micrófono. ":"Este navegador no puede dictar por sí solo. ")+"<br>"+AVISO_TECLADO);
+        texto.focus();
+      }
+    };
+    rec.onend=parar;
+    rec.start();oyendo=true;$("mic").classList.add("oyendo");$("micTxt").textContent="Parar";
+    mostrarAviso("Te escucho… habla y toca <b>Parar</b> al terminar.");
+  }catch(e){vozNativa=false;usarTeclado()}
+});
+function parar(){oyendo=false;$("mic").classList.remove("oyendo");$("micTxt").textContent="Dictar";if(aviso.textContent.startsWith("Te escucho"))ocultarAviso()}
+
+/* ===== Lista ===== */
+let vista="prox",filtro="";
+document.querySelectorAll(".pestanas button").forEach(b=>b.addEventListener("click",()=>{
+  vista=b.dataset.v;document.querySelectorAll(".pestanas button").forEach(x=>x.setAttribute("aria-selected",x===b));pintar();
+}));
+$("buscar").addEventListener("input",e=>{filtro=sinAcento(e.target.value.trim());pintar()});
+const orden=(a,b)=>(a.fecha||"9999").localeCompare(b.fecha||"9999")||(a.hora||"99").localeCompare(b.hora||"99")||a.creada.localeCompare(b.creada);
+function pintar(){
+  const L=$("lista");L.innerHTML="";
+  let xs=notas.slice();
+  if(filtro)xs=xs.filter(n=>sinAcento(n.texto).includes(filtro));
+  const t=hoyISO();
+  if(vista==="prox")xs=xs.filter(n=>!n.hecha&&n.fecha);
+  else if(vista==="sin")xs=xs.filter(n=>!n.hecha&&!n.fecha);
+  else if(vista==="hechas")xs=xs.filter(n=>n.hecha);
+  xs.sort(orden);
+  if(vista==="hechas")xs.reverse();
+  if(!xs.length){
+    const msg={prox:"No hay pendientes con fecha. Dicta algo como «el lunes a las 8 entregar tablas».",sin:"No hay notas sin fecha.",hechas:"Aún no marcas nada como hecho.",todas:"La agenda está vacía. ¡Dicta tu primera anotación!"}[vista];
+    L.innerHTML='<div class="vacio"></div>';L.firstChild.textContent=filtro?"No se encontró nada con esa búsqueda.":msg;return;
+  }
+  let grupo=null;
+  for(const n of xs){
+    const g=n.fecha||"";
+    if(g!==grupo){grupo=g;const h=document.createElement("h2");h.className="dia"+(g===t?" hoy":"")+(g&&g<t&&!n.hecha?" atras":"");
+      h.textContent=g?(g<t&&!n.hecha?"Atrasado · ":"")+nombreDia(g):"Sin fecha";L.appendChild(h)}
+    const el=document.createElement("div");el.className="nota"+(n.hecha?" hecha":"");
+    const chk=document.createElement("button");chk.className="chk";chk.type="button";chk.setAttribute("aria-label",n.hecha?"Marcar como pendiente":"Marcar como hecha");chk.innerHTML=n.hecha?"✓":"";
+    chk.onclick=()=>{n.hecha=!n.hecha;guardarTodo();if(n.hecha)toast("Marcado como hecho",()=>{n.hecha=false;guardarTodo()})};
+    const c=document.createElement("div");c.className="cuerpo";c.onclick=()=>editar(n);
+    if(n.hora){const h=document.createElement("div");h.className="hora";h.textContent=horaBonita(n.hora);c.appendChild(h)}
+    const tx=document.createElement("div");tx.className="txt";tx.textContent=n.texto;c.appendChild(tx);
+    el.append(chk,c);L.appendChild(el);
+  }
+}
+
+/* ===== Editar / borrar ===== */
+const dlg=$("dlg");let editando=null;
+function editar(n){editando=n;$("edTexto").value=n.texto;$("edFecha").value=n.fecha;$("edHora").value=n.hora;dlg.showModal()}
+$("edForm").addEventListener("submit",()=>{if(!editando)return;const v=$("edTexto").value.trim();if(!v)return;editando.texto=v;editando.fecha=$("edFecha").value;editando.hora=$("edHora").value;if(editando.hora&&!editando.fecha)editando.fecha=hoyISO();guardarTodo()});
+$("edCancelar").onclick=()=>dlg.close();
+$("edBorrar").onclick=()=>{const n=editando,i=notas.indexOf(n);notas.splice(i,1);guardarTodo();dlg.close();toast("Anotación borrada",()=>{notas.splice(i,0,n);guardarTodo()})};
+
+/* ===== Aviso con deshacer ===== */
+let tTimer=null,tAccion=null;
+function toast(msg,deshacer){$("toastTxt").textContent=msg;tAccion=deshacer;$("toastBtn").style.display=deshacer?"":"none";$("toast").classList.add("ver");clearTimeout(tTimer);tTimer=setTimeout(()=>$("toast").classList.remove("ver"),5000)}
+$("toastBtn").onclick=()=>{tAccion&&tAccion();tAccion=null;$("toast").classList.remove("ver")};
+
+/* ===== Respaldo ===== */
+$("exportar").onclick=()=>{
+  const blob=new Blob([JSON.stringify({app:"mi-agenda",version:1,fecha:new Date().toISOString(),notas},null,1)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="agenda-respaldo-"+hoyISO()+".json";document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast("Respaldo guardado en Descargas");
+};
+$("importar").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);const xs=Array.isArray(d)?d:d.notas;if(!Array.isArray(xs))throw 0;
+    const ids=new Set(notas.map(n=>n.id));let k=0;for(const n of xs){if(n&&n.texto&&!ids.has(n.id)){notas.push({id:n.id||Date.now().toString(36)+k,texto:String(n.texto),fecha:n.fecha||"",hora:n.hora||"",hecha:!!n.hecha,creada:n.creada||new Date().toISOString()});k++}}
+    guardarTodo();toast("Se agregaron "+k+" anotaciones del respaldo")}catch(_){toast("Ese archivo no es un respaldo de la agenda")}e.target.value=""};
+  r.readAsText(f);
+};
+
+/* ===== Estado y modo sin internet ===== */
+function estado(){$("estado").textContent=(navigator.onLine?"Con señal":"Sin señal: todo sigue funcionando")+" · "+notas.length+" anotaciones guardadas en este teléfono"}
+addEventListener("online",estado);addEventListener("offline",estado);
+const _p=pintar;pintar=function(){_p();estado()};
+pintar();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:"./"}).catch(()=>{});
+// Para pruebas
+window.__entender=entender;
+</script>
+</body>
+</html>
