@@ -76,6 +76,49 @@ dialog::backdrop{background:rgba(19,32,26,.5)}
 .b-ok{background:var(--pine);color:var(--on-pine)}
 .b-no{background:var(--surface-2)}
 .b-borrar{background:#f7dcd5;color:var(--bad)}
+.modo{display:flex;background:var(--surface);border-radius:14px;padding:4px;margin:18px 0 0;box-shadow:0 1px 0 var(--line)}
+.modo button{flex:1;border:0;background:none;border-radius:11px;padding:10px;font-weight:700;color:var(--muted);cursor:pointer}
+.modo button[aria-pressed=true]{background:var(--pine);color:var(--on-pine)}
+.oculto{display:none!important}
+.calnav{display:flex;align-items:center;gap:8px;margin:14px 0 8px}
+.calnav h2{flex:1;margin:0;text-align:center;font-size:21px}
+.calnav button{border:2px solid var(--line);background:var(--surface);border-radius:12px;min-width:46px;height:44px;font-size:20px;font-weight:700;cursor:pointer}
+.calnav .anio{font-size:15px;padding:0 12px}
+.mes{background:var(--surface);border-radius:var(--r);padding:8px;box-shadow:0 1px 0 var(--line)}
+.sem,.dias{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.sem div{text-align:center;font-size:12px;font-weight:700;color:var(--muted);padding:4px 0}
+.dias button{position:relative;aspect-ratio:1/1;border:0;border-radius:10px;background:var(--surface-2);font-size:17px;font-weight:600;cursor:pointer;padding:0}
+.dias button.fuera{visibility:hidden}
+.dias button.dom{color:var(--bad)}
+.dias button.fest{background:var(--amber-soft);color:var(--bark)}
+.dias button.oficial{background:#f7dcd5;color:var(--bad)}
+.dias button.hoy{outline:3px solid var(--ok);outline-offset:-3px}
+.dias button.sel{background:var(--pine-2);color:var(--on-pine)}
+.dias button .pt{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);display:flex;gap:2px}
+.dias button .pt i{width:6px;height:6px;border-radius:50%;background:var(--amber)}
+.dias button.sel .pt i{background:#fff}
+.leyenda{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted);margin:8px 4px}
+.leyenda span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.diasel{margin-top:14px}
+.festivo{background:var(--amber-soft);color:var(--bark);border-radius:12px;padding:8px 12px;margin-bottom:8px;font-weight:600;font-size:15px}
+.festivo.oficial{background:#f7dcd5;color:var(--bad)}
+.anotar{width:100%;border:2px dashed var(--pine-2);background:none;color:var(--pine-2);border-radius:12px;padding:12px;font-weight:700;cursor:pointer;margin-top:4px}
+.anio-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:520px){.anio-grid{grid-template-columns:repeat(3,1fr)}}
+.mini{display:flex;flex-direction:column;justify-content:flex-start;background:var(--surface);border-radius:12px;padding:8px;box-shadow:0 1px 0 var(--line);cursor:pointer;border:0;text-align:left}
+.mini h3{margin:0 0 4px;font-size:15px;color:var(--pine-2)}
+.mini .g{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;font-size:11px;text-align:center}
+.mini .g span{padding:2px 0;border-radius:4px}
+.mini .g .h{color:var(--muted);font-weight:700}
+.mini .g .fest{background:var(--amber-soft)}
+.mini .g .oficial{background:#f7dcd5;color:var(--bad);font-weight:700}
+.mini .g .nt{text-decoration:underline;text-decoration-color:var(--amber);text-decoration-thickness:2px;font-weight:700}
+.mini .g .hoy{outline:2px solid var(--ok)}
+.listafest{margin-top:16px;background:var(--surface);border-radius:var(--r);padding:6px 14px;box-shadow:0 1px 0 var(--line)}
+.listafest h3{font-size:16px;margin:10px 0 4px}
+.listafest div{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.listafest div b{min-width:118px;color:var(--pine-2)}
+.listafest div.oficial span{color:var(--bad);font-weight:600}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(150%);background:var(--ink);color:#fff;border-radius:12px;padding:12px 14px;display:flex;gap:14px;align-items:center;transition:transform .25s;z-index:20;max-width:92vw}
 .toast.ver{transform:translateX(-50%) translateY(0)}
 .toast span{white-space:nowrap}
@@ -106,6 +149,24 @@ dialog::backdrop{background:rgba(19,32,26,.5)}
     <button class="guardar" id="guardar" disabled>Guardar en la agenda</button>
   </section>
 
+  <div class="modo" role="group" aria-label="Ver como">
+    <button type="button" id="verLista" aria-pressed="true">📋 Lista</button>
+    <button type="button" id="verCal" aria-pressed="false">📅 Calendario</button>
+  </div>
+  <section id="cal" class="oculto" aria-label="Calendario">
+    <div class="calnav">
+      <button type="button" id="calAnt" aria-label="Anterior">‹</button>
+      <h2 id="calTit"></h2>
+      <button type="button" id="calSig" aria-label="Siguiente">›</button>
+    </div>
+    <div class="calnav" style="margin-top:0">
+      <button type="button" class="anio" id="calHoy">Hoy</button>
+      <span style="flex:1"></span>
+      <button type="button" class="anio" id="calModo">Ver año completo</button>
+    </div>
+    <div id="calCuerpo"></div>
+  </section>
+  <div id="vLista">
   <div class="herr"><input id="buscar" type="search" placeholder="Buscar en la agenda…" aria-label="Buscar"></div>
   <div class="pestanas" role="tablist">
     <button role="tab" data-v="prox" aria-selected="true">Próximas</button>
@@ -114,6 +175,7 @@ dialog::backdrop{background:rgba(19,32,26,.5)}
     <button role="tab" data-v="todas" aria-selected="false">Todas</button>
   </div>
   <div id="lista"></div>
+  </div>
 
   <div class="pie">
     <button id="exportar" type="button">Guardar respaldo</button>
@@ -320,15 +382,120 @@ function pintar(){
     const g=n.fecha||"";
     if(g!==grupo){grupo=g;const h=document.createElement("h2");h.className="dia"+(g===t?" hoy":"")+(g&&g<t&&!n.hecha?" atras":"");
       h.textContent=g?(g<t&&!n.hecha?"Atrasado · ":"")+nombreDia(g):"Sin fecha";L.appendChild(h)}
+    L.appendChild(crearNota(n));
+  }
+}
+function crearNota(n){
     const el=document.createElement("div");el.className="nota"+(n.hecha?" hecha":"");
     const chk=document.createElement("button");chk.className="chk";chk.type="button";chk.setAttribute("aria-label",n.hecha?"Marcar como pendiente":"Marcar como hecha");chk.innerHTML=n.hecha?"✓":"";
     chk.onclick=()=>{n.hecha=!n.hecha;guardarTodo();if(n.hecha)toast("Marcado como hecho",()=>{n.hecha=false;guardarTodo()})};
     const c=document.createElement("div");c.className="cuerpo";c.onclick=()=>editar(n);
     if(n.hora){const h=document.createElement("div");h.className="hora";h.textContent=horaBonita(n.hora);c.appendChild(h)}
     const tx=document.createElement("div");tx.className="txt";tx.textContent=n.texto;c.appendChild(tx);
-    el.append(chk,c);L.appendChild(el);
+    el.append(chk,c);return el;
+}
+
+
+/* ===== Calendario (cualquier año: 2027 y los que siguen) ===== */
+function pascua(a){const b=a%19,c=Math.floor(a/100),d=a%100,e=Math.floor(c/4),f=c%4,g=Math.floor((c+8)/25),h=Math.floor((c-g+1)/3),i=(19*b+c-e-h+15)%30,k=Math.floor(d/4),l=d%4,m=(32+2*f+2*k-i-l)%7,n=Math.floor((b+11*i+22*m)/451),mes=Math.floor((i+m-7*n+114)/31),dia=(i+m-7*n+114)%31+1;return new Date(a,mes-1,dia)}
+function nEsimo(a,mes,diaSem,n){const d=new Date(a,mes,1);const dif=(diaSem-d.getDay()+7)%7;return new Date(a,mes,1+dif+7*(n-1))}
+const cacheFest={};
+function festivos(a){
+  if(cacheFest[a])return cacheFest[a];
+  const F={};const add=(d,nombre,oficial)=>{const k=iso(d);(F[k]=F[k]||[]).push({nombre,oficial:!!oficial})};
+  const D=(m,d)=>new Date(a,m,d);
+  add(D(0,1),"Año Nuevo",1);
+  add(D(0,6),"Día de Reyes");
+  add(D(1,2),"Día de la Candelaria");
+  add(nEsimo(a,1,1,1),"Día de la Constitución",1);
+  add(D(1,14),"Día del Amor y la Amistad");
+  add(D(1,24),"Día de la Bandera");
+  add(nEsimo(a,2,1,3),"Natalicio de Benito Juárez",1);
+  const p=pascua(a);add(sumarDias(p,-3),"Jueves Santo");add(sumarDias(p,-2),"Viernes Santo");add(p,"Domingo de Pascua");
+  add(D(3,30),"Día del Niño");
+  add(D(4,1),"Día del Trabajo",1);
+  add(D(4,5),"Batalla de Puebla");
+  add(D(4,10),"Día de las Madres");
+  add(D(4,15),"Día del Maestro");
+  add(nEsimo(a,5,0,3),"Día del Padre");
+  add(D(8,16),"Día de la Independencia",1);
+  if(a>=2024&&(a-2024)%6===0)add(D(9,1),"Cambio de Presidente",1);
+  add(D(10,1),"Día de Todos los Santos");
+  add(D(10,2),"Día de Muertos");
+  add(nEsimo(a,10,1,3),"Día de la Revolución",1);
+  add(D(11,12),"Virgen de Guadalupe");
+  add(D(11,24),"Nochebuena");
+  add(D(11,25),"Navidad",1);
+  add(D(11,31),"Fin de año");
+  return cacheFest[a]=F;
+}
+const SEM=["L","M","M","J","V","S","D"];
+let calModo="mes",calAnio,calMes,calSel;
+(()=>{const h=new Date();calAnio=h.getFullYear();calMes=h.getMonth();calSel=hoyISO()})();
+function notasPorDia(){const m={};for(const n of notas)if(n.fecha)(m[n.fecha]=m[n.fecha]||[]).push(n);return m}
+function claseDia(k,F){const f=F[k];if(!f)return"";return f.some(x=>x.oficial)?"oficial":"fest"}
+function pintarCal(){
+  const C=$("calCuerpo");C.innerHTML="";const t=hoyISO();const porDia=notasPorDia();
+  if(calModo==="mes"){
+    $("calTit").textContent=MESES[calMes].charAt(0).toUpperCase()+MESES[calMes].slice(1)+" "+calAnio;
+    $("calModo").textContent="Ver año "+calAnio;
+    const F=festivos(calAnio);
+    const caja=document.createElement("div");caja.className="mes";
+    const sem=document.createElement("div");sem.className="sem";sem.innerHTML=SEM.map(x=>"<div>"+x+"</div>").join("");caja.appendChild(sem);
+    const g=document.createElement("div");g.className="dias";
+    const primero=new Date(calAnio,calMes,1),vacios=(primero.getDay()+6)%7,total=new Date(calAnio,calMes+1,0).getDate();
+    for(let i=0;i<vacios;i++){const b=document.createElement("button");b.className="fuera";b.tabIndex=-1;b.setAttribute("aria-hidden","true");g.appendChild(b)}
+    for(let d=1;d<=total;d++){
+      const k=calAnio+"-"+pad(calMes+1)+"-"+pad(d);const b=document.createElement("button");b.type="button";
+      const ds=new Date(calAnio,calMes,d).getDay();
+      b.className=[claseDia(k,F),ds===0?"dom":"",k===t?"hoy":"",k===calSel?"sel":""].join(" ").trim();
+      b.textContent=d;
+      const ns=(porDia[k]||[]).filter(n=>!n.hecha);
+      if(ns.length){const pt=document.createElement("span");pt.className="pt";pt.innerHTML="<i></i>".repeat(Math.min(ns.length,3));b.appendChild(pt)}
+      b.setAttribute("aria-label",nombreDia(k)+(F[k]?", "+F[k].map(x=>x.nombre).join(", "):"")+(ns.length?", "+ns.length+" pendientes":""));
+      b.onclick=()=>{calSel=k;pintarCal()};
+      g.appendChild(b);
+    }
+    caja.appendChild(g);C.appendChild(caja);
+    const ley=document.createElement("div");ley.className="leyenda";
+    ley.innerHTML='<span style="--c:#f7dcd5">Día de descanso oficial</span><span style="--c:var(--amber-soft)">Fecha especial</span><span style="--c:var(--amber)">Tiene anotaciones</span>';C.appendChild(ley);
+    // Día elegido
+    if(calSel&&calSel.startsWith(calAnio+"-"+pad(calMes+1))){
+      const w=document.createElement("div");w.className="diasel";
+      const h=document.createElement("h2");h.className="dia"+(calSel===t?" hoy":"");h.textContent=nombreDia(calSel);w.appendChild(h);
+      for(const f of (F[calSel]||[])){const x=document.createElement("div");x.className="festivo"+(f.oficial?" oficial":"");x.textContent=(f.oficial?"🇲🇽 ":"⭐ ")+f.nombre+(f.oficial?" · descanso oficial":"");w.appendChild(x)}
+      const ns=(porDia[calSel]||[]).slice().sort(orden);for(const n of ns)w.appendChild(crearNota(n));
+      if(!ns.length){const v=document.createElement("div");v.className="vacio";v.style.padding="10px";v.textContent="Sin anotaciones este día.";w.appendChild(v)}
+      const a=document.createElement("button");a.type="button";a.className="anotar";a.textContent="＋ Anotar en este día";
+      a.onclick=()=>{fecha.value=calSel;tocadoFecha=true;mostrarDetectado();window.scrollTo({top:0,behavior:"smooth"});texto.focus()};
+      w.appendChild(a);C.appendChild(w);
+    }
+  }else{
+    $("calTit").textContent="Año "+calAnio;$("calModo").textContent="Ver por mes";
+    const F=festivos(calAnio);const grid=document.createElement("div");grid.className="anio-grid";
+    for(let m=0;m<12;m++){
+      const b=document.createElement("button");b.type="button";b.className="mini";
+      let html="<h3>"+MESES[m].charAt(0).toUpperCase()+MESES[m].slice(1)+"</h3><div class='g'>"+SEM.map(x=>"<span class='h'>"+x+"</span>").join("");
+      const vac=(new Date(calAnio,m,1).getDay()+6)%7,tot=new Date(calAnio,m+1,0).getDate();
+      html+="<span></span>".repeat(vac);
+      for(let d=1;d<=tot;d++){const k=calAnio+"-"+pad(m+1)+"-"+pad(d);const cl=[claseDia(k,F),(porDia[k]||[]).some(n=>!n.hecha)?"nt":"",k===t?"hoy":""].join(" ").trim();html+="<span"+(cl?" class='"+cl+"'":"")+">"+d+"</span>"}
+      b.innerHTML=html+"</div>";
+      b.onclick=()=>{calMes=m;calModo="mes";calSel=(calAnio+"-"+pad(m+1)+"-01");if(hoyISO().startsWith(calAnio+"-"+pad(m+1)))calSel=hoyISO();pintarCal();window.scrollTo({top:$("cal").offsetTop-80})};
+      grid.appendChild(b);
+    }
+    C.appendChild(grid);
+    const L=document.createElement("div");L.className="listafest";L.innerHTML="<h3>Días festivos y fechas especiales "+calAnio+"</h3>";
+    for(const k of Object.keys(F).sort())for(const f of F[k]){const r=document.createElement("div");if(f.oficial)r.className="oficial";const d=desdeISO(k);
+      const b=document.createElement("b");b.textContent=DIAS[d.getDay()].slice(0,3)+" "+d.getDate()+" "+MESES[d.getMonth()].slice(0,3);const sp=document.createElement("span");sp.textContent=f.nombre+(f.oficial?" (descanso oficial)":"");r.append(b,sp);L.appendChild(r)}
+    C.appendChild(L);
   }
 }
+$("calAnt").onclick=()=>{if(calModo==="mes"){calMes--;if(calMes<0){calMes=11;calAnio--}}else calAnio--;pintarCal()};
+$("calSig").onclick=()=>{if(calModo==="mes"){calMes++;if(calMes>11){calMes=0;calAnio++}}else calAnio++;pintarCal()};
+$("calHoy").onclick=()=>{const h=new Date();calAnio=h.getFullYear();calMes=h.getMonth();calSel=hoyISO();calModo="mes";pintarCal()};
+$("calModo").onclick=()=>{calModo=calModo==="mes"?"anio":"mes";pintarCal()};
+function verModo(cal){$("verLista").setAttribute("aria-pressed",!cal);$("verCal").setAttribute("aria-pressed",cal);$("vLista").classList.toggle("oculto",cal);$("cal").classList.toggle("oculto",!cal);localStorage.setItem("agenda.modo",cal?"cal":"lista");if(cal)pintarCal()}
+$("verLista").onclick=()=>verModo(false);$("verCal").onclick=()=>verModo(true);
 
 /* ===== Editar / borrar ===== */
 const dlg=$("dlg");let editando=null;
@@ -359,7 +526,8 @@ $("importar").onchange=e=>{
 /* ===== Estado y modo sin internet ===== */
 function estado(){$("estado").textContent=(navigator.onLine?"Con señal":"Sin señal: todo sigue funcionando")+" · "+notas.length+" anotaciones guardadas en este teléfono"}
 addEventListener("online",estado);addEventListener("offline",estado);
-const _p=pintar;pintar=function(){_p();estado()};
+const _p=pintar;pintar=function(){_p();estado();if(!$("cal").classList.contains("oculto"))pintarCal()};
+if(localStorage.getItem("agenda.modo")==="cal")verModo(true);
 pintar();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:"./"}).catch(()=>{});
 // Para pruebas
