@@ -80,6 +80,20 @@ dialog::backdrop{background:rgba(19,32,26,.5)}
 .modo button{flex:1;border:0;background:none;border-radius:11px;padding:10px;font-weight:700;color:var(--muted);cursor:pointer}
 .modo button[aria-pressed=true]{background:var(--pine);color:var(--on-pine)}
 .oculto{display:none!important}
+.cuando select{display:block;width:100%;margin-top:3px;border:2px solid var(--line);border-radius:10px;padding:8px 6px;background:var(--surface-2)}
+.avisos{position:sticky;top:76px;z-index:6;max-width:640px;margin:10px auto 0;padding:0 14px}
+.alerta{background:#fff3df;border:2px solid var(--amber);border-radius:16px;padding:12px;margin-bottom:8px;box-shadow:0 8px 24px rgba(0,0,0,.15)}
+.alerta .tt{font-weight:800;color:var(--bark);font-size:15px}
+.alerta .tx{font-size:18px;margin:4px 0 10px;white-space:pre-wrap}
+.alerta .bs{display:flex;gap:6px}
+.alerta .bs button{flex:1;border:0;border-radius:10px;padding:10px 4px;font-weight:700;font-size:14px;cursor:pointer;background:#fff}
+.alerta .bs .ok{background:var(--ok);color:#fff}
+.permiso{max-width:612px;margin:12px auto 0;background:var(--surface);border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center;box-shadow:0 1px 0 var(--line);font-size:15px}
+.permiso:not(.oculto){display:flex}
+.permiso button{flex:none;border:0;border-radius:10px;background:var(--amber);color:#2b1900;font-weight:700;padding:10px 12px;cursor:pointer}
+@media(max-width:660px){.permiso{margin:12px 14px 0}}
+.b-cal{width:100%;margin-top:12px;border:2px solid var(--line);background:var(--surface-2);border-radius:12px;padding:11px;font-weight:600;cursor:pointer}
+.nota .hora .cmp{font-weight:600;color:var(--muted);font-size:13px;margin-left:6px}
 .modo.cuatro button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;font-size:13px}
 .modo.cuatro button b{font-size:20px;line-height:1}
 .tipo{display:flex;gap:6px;margin-bottom:10px}
@@ -157,6 +171,11 @@ dialog::backdrop{background:rgba(19,32,26,.5)}
   <h1>Mi agenda</h1>
   <div class="hoy" id="hoyTxt"></div>
 </header>
+<div id="avisos" class="avisos oculto" role="alert"></div>
+<div id="permiso" class="permiso oculto">
+  <span>🔔 Activa los avisos para que la agenda te alerte a la hora de tus pendientes.</span>
+  <button type="button" id="btnPermiso">Activar avisos</button>
+</div>
 
 <main>
   <section class="captura" aria-label="Nueva anotación">
@@ -176,6 +195,7 @@ dialog::backdrop{background:rgba(19,32,26,.5)}
     <div class="cuando" id="cuandoCap">
       <label>Día <input type="date" id="fecha"></label>
       <label>Hora <input type="time" id="hora"></label>
+      <label>Avisarme <select id="avisoCap"><option value="0">A la hora</option><option value="15">15 min antes</option><option value="60">1 hora antes</option><option value="1440">1 día antes</option><option value="-1">Sin aviso</option></select></label>
     </div>
     <button class="guardar" id="guardar" disabled>Guardar en la agenda</button>
   </section>
@@ -239,7 +259,9 @@ dialog::backdrop{background:rgba(19,32,26,.5)}
     <div class="cuando" id="edCuando">
       <label>Día <input type="date" id="edFecha"></label>
       <label>Hora <input type="time" id="edHora"></label>
+      <label>Avisarme <select id="edAviso"><option value="0">A la hora</option><option value="15">15 min antes</option><option value="60">1 hora antes</option><option value="1440">1 día antes</option><option value="-1">Sin aviso</option></select></label>
     </div>
+    <button type="button" class="b-cal" id="edCal">📅 Guardar también en el calendario del teléfono</button>
     <div class="botones">
       <button type="button" class="b-borrar" id="edBorrar">Borrar</button>
       <button type="button" class="b-no" id="edCancelar">Cancelar</button>
@@ -364,11 +386,11 @@ function ponerTipo(t){tipoCap=t;$("tPend").setAttribute("aria-pressed",t==="pend
   btnG.textContent=t==="nota"?"Guardar nota":"Guardar en la agenda";
   texto.placeholder=t==="nota"?"Dicta o escribe tu nota. Ej.: «el pino de don Luis viene más húmedo»":"Dicta o escribe. Ej.: «mañana a las 3 llamar a don Pedro por la madera»"}
 $("tPend").onclick=()=>ponerTipo("pend");$("tNota").onclick=()=>ponerTipo("nota");
-function limpiarCaptura(){texto.value="";fecha.value="";hora.value="";tocadoFecha=tocadoHora=false;btnG.disabled=true;det.innerHTML=""}
+function limpiarCaptura(){$("avisoCap").value="0";texto.value="";fecha.value="";hora.value="";tocadoFecha=tocadoHora=false;btnG.disabled=true;det.innerHTML=""}
 btnG.addEventListener("click",()=>{
   const v=texto.value.trim();if(!v)return;
   const esNota=tipoCap==="nota";
-  const n={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),texto:v,fecha:esNota?"":fecha.value,hora:esNota?"":hora.value,hecha:false,creada:new Date().toISOString()};
+  const n={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),texto:v,fecha:esNota?"":fecha.value,hora:esNota?"":hora.value,aviso:esNota?-1:+$("avisoCap").value,hecha:false,creada:new Date().toISOString()};
   if(esNota)n.tipo="nota";
   notas.push(n);guardarTodo();limpiarCaptura();ocultarAviso();
   toast(esNota?"Nota guardada":"Guardado en la agenda",()=>{notas=notas.filter(x=>x.id!==n.id);guardarTodo()});
@@ -446,7 +468,8 @@ function crearNota(n){
     const chk=document.createElement("button");chk.className="chk";chk.type="button";chk.setAttribute("aria-label",n.hecha?"Marcar como pendiente":"Marcar como hecha");chk.innerHTML=n.hecha?"✓":"";
     chk.onclick=()=>{n.hecha=!n.hecha;guardarTodo();if(n.hecha)toast("Marcado como hecho",()=>{n.hecha=false;guardarTodo()})};
     const c=document.createElement("div");c.className="cuerpo";c.onclick=()=>editar(n);
-    if(n.hora){const h=document.createElement("div");h.className="hora";h.textContent=horaBonita(n.hora);c.appendChild(h)}
+    if(n.hora||momentoAviso(n)){const h=document.createElement("div");h.className="hora";h.textContent=n.hora?horaBonita(n.hora):"";
+      const ma=momentoAviso(n);if(ma&&!n.hecha){const s2=document.createElement("span");s2.className="cmp";s2.textContent="🔔 "+(n.avisado?"avisado":textoAviso(n));h.appendChild(s2)}c.appendChild(h)}
     const tx=document.createElement("div");tx.className="txt";tx.textContent=n.texto;c.appendChild(tx);
     el.append(chk,c);return el;
 }
@@ -647,10 +670,84 @@ $("semCompartir").onclick=async()=>{const t=textoSemana();
 const chkLunes=$("semLunes");chkLunes.checked=localStorage.getItem("agenda.resumenLunes")!=="0";
 chkLunes.onchange=()=>{localStorage.setItem("agenda.resumenLunes",chkLunes.checked?"1":"0");toast(chkLunes.checked?"Te mostraré el resumen cada lunes":"Ya no se abrirá solo el lunes")};
 
+
+/* ===== Avisos =====
+   La página avisa con notificación, vibración y sonido cuando llega la hora,
+   mientras la agenda esté abierta o en segundo plano. Al abrirla, muestra lo que se pasó.
+   Sin internet, una página web no puede despertarse sola con la app cerrada. */
+function momentoAviso(n){
+  if(n.tipo==="nota"||!n.fecha)return null;const av=n.aviso??0;if(av<0)return null;
+  const[a,m,d]=n.fecha.split("-").map(Number);const[H,M]=(n.hora||"08:00").split(":").map(Number);
+  const t=new Date(a,m-1,d,H,M).getTime();return n.hora?t-av*60000:(av>=1440?t-av*60000:t)}
+function textoAviso(n){const av=n.aviso??0;if(!n.hora)return av>=1440?"un día antes, 8 a. m.":"ese día, 8 a. m.";return av===0?"a la hora":av===15?"15 min antes":av===60?"1 hora antes":"1 día antes"}
+let pendientesAviso=[];
+function revisarAvisos(){
+  const ahora=Date.now();let nuevos=[],cambio=false;
+  for(const n of notas){if(n.hecha||n.avisado)continue;const t=momentoAviso(n);if(t!=null&&t<=ahora){n.avisado=true;if(ahora-t<12*3600000)nuevos.push(n);else cambio=true}}
+  if(nuevos.length){localStorage.setItem(CLAVE,JSON.stringify(notas));for(const n of nuevos)if(!pendientesAviso.includes(n.id))pendientesAviso.push(n.id);
+    localStorage.setItem("agenda.avisosAbiertos",JSON.stringify(pendientesAviso));
+    for(const n of nuevos)notificar(n);sonar();pintar()}
+  else if(cambio)localStorage.setItem(CLAVE,JSON.stringify(notas));
+  pintarAvisos();programar();
+}
+let tProx=null;
+function programar(){clearTimeout(tProx);const ahora=Date.now();let prox=Infinity;
+  for(const n of notas){if(n.hecha||n.avisado)continue;const t=momentoAviso(n);if(t!=null&&t>ahora&&t<prox)prox=t}
+  if(prox<Infinity)tProx=setTimeout(revisarAvisos,Math.min(prox-ahora+500,2147483000))}
+function cuandoTxt(n){return(n.fecha?nombreDia(n.fecha):"")+(n.hora?" · "+horaBonita(n.hora):"")}
+async function notificar(n){
+  if(!("Notification" in window)||Notification.permission!=="granted")return;
+  const titulo="⏰ "+cuandoTxt(n),op={body:n.texto,tag:"agenda-"+n.id,icon:"icon-192.png",badge:"icon-192.png",vibrate:[300,150,300,150,600],requireInteraction:true,renotify:true,data:{id:n.id}};
+  try{const r=await navigator.serviceWorker.ready;await r.showNotification(titulo,op)}catch(e){try{new Notification(titulo,op)}catch(_){}}
+}
+function sonar(){try{navigator.vibrate&&navigator.vibrate([300,150,300,150,600])}catch(e){}
+  try{const C=new (window.AudioContext||window.webkitAudioContext)();[0,0.35,0.7].forEach(t=>{const o=C.createOscillator(),g=C.createGain();o.frequency.value=880;o.connect(g);g.connect(C.destination);g.gain.setValueAtTime(.0001,C.currentTime+t);g.gain.exponentialRampToValueAtTime(.4,C.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,C.currentTime+t+.28);o.start(C.currentTime+t);o.stop(C.currentTime+t+.3)})}catch(e){}}
+function cerrarAviso(id){pendientesAviso=pendientesAviso.filter(x=>x!==id);localStorage.setItem("agenda.avisosAbiertos",JSON.stringify(pendientesAviso));pintarAvisos();
+  navigator.serviceWorker&&navigator.serviceWorker.ready.then(r=>r.getNotifications({tag:"agenda-"+id})).then(ns=>ns&&ns.forEach(x=>x.close())).catch(()=>{})}
+function pintarAvisos(){
+  const A=$("avisos");A.innerHTML="";const vivos=pendientesAviso.map(id=>notas.find(n=>n.id===id)).filter(n=>n&&!n.hecha);
+  pendientesAviso=vivos.map(n=>n.id);A.classList.toggle("oculto",!vivos.length);
+  for(const n of vivos.slice(0,3)){
+    const w=document.createElement("div");w.className="alerta";
+    const tt=document.createElement("div");tt.className="tt";const t=momentoAviso(n);const tarde=Date.now()-t>15*60000;
+    tt.textContent=(tarde?"⏰ Se te pasó · ":"⏰ ¡Es hora! · ")+cuandoTxt(n);
+    const tx=document.createElement("div");tx.className="tx";tx.textContent=n.texto;
+    const bs=document.createElement("div");bs.className="bs";
+    const b1=document.createElement("button");b1.className="ok";b1.textContent="✓ Hecho";b1.onclick=()=>{n.hecha=true;cerrarAviso(n.id);guardarTodo()};
+    const b2=document.createElement("button");b2.textContent="⏱ En 10 min";b2.onclick=()=>{posponer(n,10)};
+    const b3=document.createElement("button");b3.textContent="Enterado";b3.onclick=()=>cerrarAviso(n.id);
+    bs.append(b1,b2,b3);w.append(tt,tx,bs);A.appendChild(w)}
+  if(vivos.length>3){const m=document.createElement("div");m.className="alerta";m.textContent="Y "+(vivos.length-3)+" avisos más.";A.appendChild(m)}
+}
+function posponer(n,min){const d=new Date(Date.now()+min*60000);n.fecha=iso(d);n.hora=pad(d.getHours())+":"+pad(d.getMinutes());n.aviso=0;delete n.avisado;cerrarAviso(n.id);guardarTodo();toast("Te aviso otra vez a las "+horaBonita(n.hora))}
+try{pendientesAviso=JSON.parse(localStorage.getItem("agenda.avisosAbiertos"))||[]}catch(e){}
+function verPermiso(){const P=$("permiso");P.classList.toggle("oculto",!("Notification" in window)||Notification.permission!=="default"||localStorage.getItem("agenda.permisoNo")==="1")}
+$("btnPermiso").onclick=async()=>{try{const r=await Notification.requestPermission();if(r==="granted"){toast("Avisos activados");sonar()}else{localStorage.setItem("agenda.permisoNo","1");toast("Sin permiso: te avisaré solo dentro de la agenda")}}catch(e){}verPermiso()};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)revisarAvisos()});
+setInterval(revisarAvisos,30000);
+navigator.serviceWorker&&navigator.serviceWorker.addEventListener("message",e=>{const d=e.data||{};const n=notas.find(x=>x.id===d.id);if(!n)return;
+  if(d.accion==="hecho"){n.hecha=true;cerrarAviso(n.id);guardarTodo()}else if(d.accion==="posponer")posponer(n,10)});
+
+/* ===== Calendario del teléfono (.ics con alarma) ===== */
+function icsFecha(t){const d=new Date(t);return d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+"T"+pad(d.getUTCHours())+pad(d.getUTCMinutes())+"00Z"}
+function icsTexto(s){return s.replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n")}
+function crearIcs(n){
+  const[a,m,d]=n.fecha.split("-").map(Number);const[H,M]=(n.hora||"08:00").split(":").map(Number);
+  const ini=new Date(a,m-1,d,H,M).getTime(),fin=ini+30*60000;const av=Math.max(0,n.aviso??0);
+  return["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Mi agenda//ES","BEGIN:VEVENT","UID:"+n.id+"@mi-agenda","DTSTAMP:"+icsFecha(Date.now()),
+    "DTSTART:"+icsFecha(ini),"DTEND:"+icsFecha(fin),"SUMMARY:"+icsTexto(n.texto.slice(0,120)),"DESCRIPTION:"+icsTexto(n.texto),
+    "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+icsTexto(n.texto.slice(0,120)),"TRIGGER:-PT"+av+"M","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n")}
+$("edCal").onclick=()=>{
+  const n=editando;if(!n)return;const f=$("edFecha").value;if(!f){toast("Primero ponle un día");return}
+  const copia={...n,texto:$("edTexto").value.trim()||n.texto,fecha:f,hora:$("edHora").value,aviso:+$("edAviso").value};
+  const blob=new Blob([crearIcs(copia)],{type:"text/calendar"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="agenda-"+f+".ics";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  toast("Abre el archivo descargado con tu calendario")};
+
 /* ===== Editar / borrar ===== */
 const dlg=$("dlg");let editando=null;
-function editar(n){$("edCuando").classList.toggle("oculto",n.tipo==="nota");editando=n;$("edTexto").value=n.texto;$("edFecha").value=n.fecha;$("edHora").value=n.hora;dlg.showModal()}
-$("edForm").addEventListener("submit",()=>{if(!editando)return;const v=$("edTexto").value.trim();if(!v)return;editando.texto=v;editando.fecha=$("edFecha").value;editando.hora=$("edHora").value;if(editando.hora&&!editando.fecha)editando.fecha=hoyISO();guardarTodo()});
+function editar(n){n._f=n.fecha;n._h=n.hora;$("edCuando").classList.toggle("oculto",n.tipo==="nota");editando=n;$("edTexto").value=n.texto;$("edFecha").value=n.fecha;$("edHora").value=n.hora;$("edAviso").value=String(n.aviso??0);$("edCal").classList.toggle("oculto",n.tipo==="nota");dlg.showModal()}
+$("edForm").addEventListener("submit",()=>{if(!editando)return;const v=$("edTexto").value.trim();if(!v)return;editando.texto=v;editando.fecha=$("edFecha").value;editando.hora=$("edHora").value;const av=+$("edAviso").value;if(av!==(editando.aviso??0))delete editando.avisado;editando.aviso=av;if(editando.fecha!==editando._f||editando.hora!==editando._h)delete editando.avisado;if(editando.hora&&!editando.fecha)editando.fecha=hoyISO();guardarTodo()});
 $("edCancelar").onclick=()=>dlg.close();
 $("edBorrar").onclick=()=>{const n=editando,i=notas.indexOf(n);notas.splice(i,1);guardarTodo();dlg.close();toast("Anotación borrada",()=>{notas.splice(i,0,n);guardarTodo()})};
 
@@ -668,7 +765,7 @@ $("exportar").onclick=()=>{
 $("importar").onchange=e=>{
   const f=e.target.files[0];if(!f)return;const r=new FileReader();
   r.onload=()=>{try{const d=JSON.parse(r.result);const xs=Array.isArray(d)?d:d.notas;if(!Array.isArray(xs))throw 0;
-    const ids=new Set(notas.map(n=>n.id));let k=0;for(const n of xs){if(n&&n.texto&&!ids.has(n.id)){notas.push({id:n.id||Date.now().toString(36)+k,texto:String(n.texto),fecha:n.fecha||"",hora:n.hora||"",hecha:!!n.hecha,creada:n.creada||new Date().toISOString(),...(n.tipo==="nota"?{tipo:"nota"}:{})});k++}}
+    const ids=new Set(notas.map(n=>n.id));let k=0;for(const n of xs){if(n&&n.texto&&!ids.has(n.id)){notas.push({id:n.id||Date.now().toString(36)+k,texto:String(n.texto),fecha:n.fecha||"",hora:n.hora||"",hecha:!!n.hecha,creada:n.creada||new Date().toISOString(),...(n.tipo==="nota"?{tipo:"nota"}:{}),...(n.aviso!=null?{aviso:+n.aviso}:{})});k++}}
     guardarTodo();toast("Se agregaron "+k+" anotaciones del respaldo")}catch(_){toast("Ese archivo no es un respaldo de la agenda")}e.target.value=""};
   r.readAsText(f);
 };
@@ -682,6 +779,7 @@ const _p=pintar;pintar=function(){_p();estado();pintarModo()};
   verModo(m)})();
 pintar();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:"./"}).catch(()=>{});
+verPermiso();revisarAvisos();
 // Para pruebas
 window.__entender=entender;
 </script>
